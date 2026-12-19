@@ -18,4 +18,4 @@ jobs:
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-        run: databricks bundle validate --target dev
+        run: databricks bundle deployment bind ecommerce_enterprise_data_pipeline 904044586109222 --target dev --auto-approve
