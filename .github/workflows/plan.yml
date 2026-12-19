@@ -1,6 +1,9 @@
 name: Databricks - Deployment Plan
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
