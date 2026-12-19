@@ -1,6 +1,7 @@
 name: Databricks - Deployment Plan
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
 
 jobs:
   deployment-plan:
