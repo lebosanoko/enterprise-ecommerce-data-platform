@@ -14,9 +14,8 @@ jobs:
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
-      - name: Bind existing job
+      - name: Validate Databricks bundle
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-        run: |
-          databricks bundle deployment bind ecommerce_enterprise_data_pipeline 904044586109222 --target dev --auto-approve
+        run: databricks bundle validate --target dev
