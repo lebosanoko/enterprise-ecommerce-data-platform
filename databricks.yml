@@ -1,1 +1,14 @@
+bundle:
+  name: enterprise-ecommerce-data-platform
 
+sync:
+  include:
+    - notebooks/**
+
+workspace:
+  host: https://dbc-976c59b9-f0d3.cloud.databricks.com
+
+targets:
+  dev:
+    default: true
+    mode: development
