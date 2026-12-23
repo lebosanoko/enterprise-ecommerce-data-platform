@@ -19,6 +19,36 @@ It covers the complete data lifecycle:
 
 **Important:** All business data used in this project is synthetic. Financial indicators are illustrative and do not represent a real company.
 
+## Power BI Dashboards
+
+The project includes five interactive Power BI report pages:
+
+### Executive Overview
+![Executive Overview](screenshots/executive-overview.png)
+
+### Sales Performance
+![Sales Performance](screenshots/sales-performance.png)
+
+### Customer Analytics
+![Customer Analytics](screenshots/customer-analytics.png)
+
+### Product Analytics
+![Product Analytics](screenshots/product-analytics.png)
+
+### Recommendations
+![Recommendations](screenshots/recommendations.png)
+
+## Validated Business KPIs
+
+| KPI | Value |
+|---|---:|
+| Delivered Net Revenue | €20,729,362.32 |
+| Delivered Gross Margin | €7,348,926.81 |
+| Gross Margin Rate | 35.45% |
+| Delivered Orders | 21,549 |
+
+Power BI measures were reconciled against Databricks Gold-layer reference values.
+
 ## Architecture
 
 ```mermaid
