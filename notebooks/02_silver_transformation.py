@@ -210,17 +210,16 @@ print(
 
 # COMMAND ----------
 
-from pyspark.sql import functions as F
-from pyspark.sql.window import Window
+# ORDER ITEMS - SILVER TRANSFORMATION
 
-# 1. Charger les lignes de commande
+# 1. Charger les données Bronze
 items = spark.table(
     "ecommerce_platform.bronze.order_items_raw"
 )
 
-# 2. Dédupliquer
+# 2. Dédupliquer en conservant la dernière ingestion
 window = Window.partitionBy("order_item_id").orderBy(
-    F.col("_ingested_at").desc()
+    F.col("_ingested_at").desc_nulls_last()
 )
 
 items_deduplicated = (
@@ -230,57 +229,66 @@ items_deduplicated = (
     .drop("_row_number")
 )
 
-# 3. Traiter les remises manquantes
-items_clean = items_deduplicated.withColumn(
-    "discount_rate",
-    F.coalesce(F.col("discount_rate"), F.lit(0))
-)
-
-# 4. Identifier les quantités invalides
-items_invalid = items_clean.filter(
+# 3. Identifier les lignes avec une quantité invalide
+items_invalid = items_deduplicated.filter(
     F.col("quantity").isNull() |
     (F.col("quantity") <= 0)
 )
 
-# 5. Conserver les lignes valides
-items_silver = items_clean.filter(
+# 4. Conserver uniquement les lignes valides
+items_valid = items_deduplicated.filter(
     F.col("quantity").isNotNull() &
     (F.col("quantity") > 0)
 )
 
-# 6. Ajouter la date de traitement
-items_silver = items_silver.withColumn(
-    "_processed_at", F.current_timestamp()
+# 5. Préserver les remises NULL et les signaler explicitement
+items_silver = (
+    items_valid
+    .withColumn(
+        "discount_missing",
+        F.col("discount_rate").isNull()
+    )
+    .withColumn("_processed_at", F.current_timestamp())
 )
 
-# 7. Enregistrer Silver
-(
-    items_silver.write
-    .format("delta")
-    .mode("overwrite")
-    .option("overwriteSchema", "true")
-    .saveAsTable("ecommerce_platform.silver.order_items")
-)
-
-# 8. Enregistrer la quarantaine
+# 6. Enregistrer les lignes invalides en quarantaine
 (
     items_invalid.write
     .format("delta")
     .mode("overwrite")
     .option("overwriteSchema", "true")
-    .saveAsTable("ecommerce_platform.silver.order_items_quarantine")
+    .saveAsTable(
+        "ecommerce_platform.silver.order_items_quarantine"
+    )
 )
 
-# 9. Contrôles
+# 7. Enregistrer les lignes valides dans Silver
+(
+    items_silver.write
+    .format("delta")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable(
+        "ecommerce_platform.silver.order_items"
+    )
+)
+
+# 8. Contrôles
 print("Lignes Bronze :", items.count())
+print("Après déduplication :", items_deduplicated.count())
 print("Lignes Silver :", items_silver.count())
 print("Lignes en quarantaine :", items_invalid.count())
 
 print(
-    "Remises à zéro :",
-    items_silver.filter(F.col("discount_rate") == 0).count()
+    "Remises manquantes :",
+    items_silver.filter(F.col("discount_missing")).count()
 )
 
+print(
+    "Doublons restants :",
+    items_silver.count()
+    - items_silver.select("order_item_id").distinct().count()
+)
 # COMMAND ----------
 
 from pyspark.sql import functions as F
@@ -483,86 +491,6 @@ print(
 # MAGIC WHERE o.order_id IS NULL;
 
 # COMMAND ----------
-
-from pyspark.sql.functions import col, current_timestamp
-
-df = spark.table("ecommerce_platform.bronze.order_items_raw")
-
-invalid_items = df.filter(
-    col("quantity").isNull() | (col("quantity") <= 0)
-)
-
-valid_items = df.filter(
-    col("quantity").isNotNull() & (col("quantity") > 0)
-)
-
-valid_items = valid_items.dropDuplicates(["order_item_id"])
-
-silver_items = (
-    valid_items
-    .withColumn("discount_missing", col("discount_rate").isNull())
-    .withColumn("_processed_at", current_timestamp())
-)
-
-invalid_items.write.mode("overwrite").saveAsTable(
-    "ecommerce_platform.silver.order_items_quarantine"
-)
-
-silver_items.write.mode("overwrite").option("mergeSchema", "true").saveAsTable(
-    "ecommerce_platform.silver.order_items"
-)
-
-# COMMAND ----------
-
-from pyspark.sql.functions import col, current_timestamp
-
-df = spark.table("ecommerce_platform.bronze.order_items_raw")
-
-display(df.limit(10))
-
-# COMMAND ----------
-
-from pyspark.sql.functions import col, current_timestamp
-
-# 1. Charger les données Bronze
-df = spark.table("ecommerce_platform.bronze.order_items_raw")
-
-# 2. Séparer les lignes avec quantité invalide
-invalid_items = df.filter(
-    col("quantity").isNull() | (col("quantity") <= 0)
-)
-
-valid_items = df.filter(
-    col("quantity").isNotNull() & (col("quantity") > 0)
-)
-
-# 3. Conserver les remises NULL
-valid_items = valid_items.dropDuplicates(["order_item_id"])
-
-# 4. Ajouter un indicateur de remise manquante
-silver_items = (
-    valid_items
-    .withColumn("discount_missing", col("discount_rate").isNull())
-    .withColumn("_processed_at", current_timestamp())
-)
-
-# 5. Enregistrer les lignes invalides en quarantaine
-invalid_items.write.mode("overwrite").saveAsTable(
-    "ecommerce_platform.silver.order_items_quarantine"
-)
-
-# 6. Enregistrer la table Silver corrigée
-silver_items.write.option("mergeSchema", "true").mode("overwrite").saveAsTable(
-    "ecommerce_platform.silver.order_items"
-)
-
-print("Transformation Silver terminée.")
-print("Lignes Silver :", silver_items.count())
-print("Lignes en quarantaine :", invalid_items.count())
-print(
-    "Remises manquantes :",
-    silver_items.filter(col("discount_missing")).count()
-)
 
 # COMMAND ----------
 
