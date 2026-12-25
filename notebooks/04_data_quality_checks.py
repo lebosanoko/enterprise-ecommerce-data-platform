@@ -63,56 +63,115 @@ print("Lignes avec incohérence financière :", check)
 
 
 from pyspark.sql import functions as F
+from pyspark.sql.types import (
+    StructType, StructField, StringType, TimestampType
+)
+from datetime import datetime
+import uuid
 
-# Charger les tables
+# Identifiant commun aux six contrôles
+execution_id = str(uuid.uuid4())
+checked_at = datetime.now()
+
+# Chargement des tables
 fact = spark.table("ecommerce_platform.gold.fact_sales")
 items = spark.table("ecommerce_platform.silver.order_items")
 orders = spark.table("ecommerce_platform.silver.orders")
 
-# Contrôle 1 : unicité Gold
-total = fact.count()
-unique = fact.select("order_item_id").distinct().count()
-assert total == unique, "ERREUR : doublons dans Gold"
+# Calcul des résultats
+total_gold = fact.count()
+unique_gold = fact.select("order_item_id").distinct().count()
 
-# Contrôle 2 : quantités valides
 invalid_qty = items.filter(
     F.col("quantity").isNull() | (F.col("quantity") <= 0)
 ).count()
-assert invalid_qty == 0, "ERREUR : quantités invalides dans Silver"
 
-# Contrôle 3 : unicité des commandes
-assert orders.count() == orders.select("order_id").distinct().count(), \
-    "ERREUR : commandes en doublon dans Silver"
+total_orders = orders.count()
+unique_orders = orders.select("order_id").distinct().count()
 
-# Contrôle 4 : cohérence financière
 financial_errors = fact.filter(
     F.abs(
         F.col("net_amount") -
         (F.col("gross_amount") - F.col("discount_amount"))
     ) > 0.02
 ).count()
-assert financial_errors == 0, "ERREUR : incohérence financière"
 
-# Contrôle 5 : cohérence de la marge
 margin_errors = fact.filter(
     F.abs(
         F.col("gross_margin") -
         (F.col("net_amount") - F.col("estimated_cost"))
     ) > 0.02
 ).count()
-assert margin_errors == 0, "ERREUR : incohérence de marge"
 
-# Contrôle 6 : remises manquantes correctement signalées
 missing_flags = items.filter(
     F.col("discount_rate").isNull() &
-    (F.col("discount_missing") != True)
+    (~F.coalesce(F.col("discount_missing"), F.lit(False)))
 ).count()
-assert missing_flags == 0, "ERREUR : remises manquantes non signalées"
+
+# Définition des six contrôles : valeur observée, valeur attendue
+checks = [
+    ("gold_unique_order_items", total_gold - unique_gold, 0),
+    ("silver_valid_quantities", invalid_qty, 0),
+    ("silver_unique_orders", total_orders - unique_orders, 0),
+    ("gold_financial_consistency", financial_errors, 0),
+    ("gold_margin_consistency", margin_errors, 0),
+    ("silver_missing_discount_flags", missing_flags, 0)
+]
+
+# Préparation des résultats détaillés
+results = []
+for check_name, observed, expected in checks:
+    status = "SUCCESS" if observed == expected else "FAILED"
+    error_message = (
+        None if status == "SUCCESS"
+        else f"Valeur observée : {observed}, attendue : {expected}"
+    )
+    results.append((
+        execution_id,
+        check_name,
+        status,
+        str(observed),
+        str(expected),
+        error_message,
+        checked_at
+    ))
+
+# Schéma de la table des résultats
+results_schema = StructType([
+    StructField("execution_id", StringType(), False),
+    StructField("check_name", StringType(), False),
+    StructField("status", StringType(), False),
+    StructField("observed_value", StringType(), False),
+    StructField("expected_value", StringType(), False),
+    StructField("error_message", StringType(), True),
+    StructField("checked_at", TimestampType(), False)
+])
+
+# Créer la table si elle n'existe pas, sans écraser l'historique
+results_table = "ecommerce_platform.gold.data_quality_check_results"
+empty_results = spark.createDataFrame([], results_schema)
+empty_results.write.format("delta").mode("ignore").saveAsTable(results_table)
+
+# Ajouter les six résultats de cette exécution
+results_df = spark.createDataFrame(results, results_schema)
+results_df.write.format("delta").mode("append").saveAsTable(results_table)
+
+# Afficher les résultats enregistrés
+results_df.orderBy("check_name").show(truncate=False)
+
+# Bloquer le notebook si au moins un contrôle échoue
+failed_checks = [result for result in results if result[2] == "FAILED"]
+if failed_checks:
+    raise RuntimeError(
+        f"{len(failed_checks)} contrôle(s) qualité en échec. "
+        f"Execution ID: {execution_id}"
+    )
 
 print("================================")
 print("DATA QUALITY : ALL CHECKS PASSED")
 print("================================")
 print("6 contrôles bloquants réussis.")
+
 
 
 # COMMAND ----------
@@ -140,7 +199,7 @@ schema = StructType([
 empty_df = spark.createDataFrame([], schema)
 
 empty_df.write \
-    .mode("overwrite") \
+    .mode("ignore") \
     .saveAsTable("ecommerce_platform.gold.pipeline_execution_log")
 
 print("Monitoring table created successfully.")
