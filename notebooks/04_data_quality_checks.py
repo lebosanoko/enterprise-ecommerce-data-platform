@@ -213,8 +213,8 @@ from pyspark.sql.types import *
 from datetime import datetime
 import uuid
 
-# Identifiant de cette exécution
-execution_id = str(uuid.uuid4())
+# Réutiliser l'identifiant commun aux six contrôles qualité
+# execution_id est défini dans la cellule précédente.
 
 # Informations sur le contrôle qualité
 start_time = datetime.now()
