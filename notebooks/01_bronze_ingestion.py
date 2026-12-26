@@ -1,51 +1,6 @@
 # Databricks notebook source
 from pyspark.sql import functions as F
 
-catalog = "ecommerce_platform"
-schema = "bronze"
-
-files = [
-    "customers",
-    "products",
-    "orders",
-    "order_items",
-    "inventory",
-    "payments"
-]
-
-base_path = "/Volumes/ecommerce_platform/bronze/raw_files"
-
-for name in files:
-
-    source_path = f"{base_path}/{name}.csv"
-
-    df = (
-        spark.read
-        .option("header", "true")
-        .option("inferSchema", "true")
-        .option("mode", "PERMISSIVE")
-        .csv(source_path)
-    )
-
-    df = (
-        df.withColumn("_ingested_at", F.current_timestamp())
-          .withColumn("_source_file", F.lit(f"{name}.csv"))
-    )
-
-    (
-        df.write
-        .format("delta")
-        .mode("overwrite")
-        .saveAsTable(f"{catalog}.{schema}.{name}_raw")
-    )
-
-    print(f"Table créée : {catalog}.{schema}.{name}_raw")
-
-# COMMAND ----------
-
-
-from pyspark.sql import functions as F
-
 # Configuration
 catalog = "ecommerce_platform"
 schema = "bronze"
