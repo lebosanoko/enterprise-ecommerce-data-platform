@@ -1,94 +1,98 @@
-# Enterprise E-commerce Data Platform
+# Plateforme Data Engineering E-commerce
 
-**End-to-end Data Engineering project built with Databricks, PySpark, SQL and GitHub Actions.**
+**Projet de Data Engineering de bout en bout avec Databricks, PySpark, SQL et GitHub Actions.**
 
-An enterprise-style Lakehouse platform designed to ingest, transform, validate and analyze e-commerce data, with automated orchestration and CI/CD deployment.
+Conception d'une plateforme de données de type entreprise permettant d'ingérer, transformer, contrôler et analyser des données e-commerce, avec orchestration automatisée et déploiement CI/CD.
 
-## Project Overview
+## Présentation du projet
 
-This project implements an end-to-end data platform based on the Medallion Architecture (Bronze, Silver and Gold).
+Ce projet consiste à construire une plateforme de données de bout en bout reposant sur l'architecture Medallion (Bronze, Silver et Gold).
 
-It covers the complete data lifecycle:
-- Raw data ingestion.
-- Data cleansing and transformation.
-- Data quality controls and quarantine management.
-- Business analytics and KPI generation.
-- Machine learning experiments.
-- Workflow orchestration.
-- Automated testing and CI/CD deployment.
+Il couvre les principales étapes du cycle de vie de la donnée :
 
-**Important:** All business data used in this project is synthetic. Financial indicators are illustrative and do not represent a real company.
+- Ingestion des données brutes.
+- Nettoyage et transformation des données.
+- Contrôles de qualité et gestion des données rejetées.
+- Production d'indicateurs métier et d'analyses.
+- Expérimentations de Machine Learning.
+- Orchestration des traitements.
+- Tests automatisés et déploiement CI/CD.
 
-## Power BI Dashboards
+**Important :** toutes les données utilisées dans ce projet sont synthétiques. Les indicateurs financiers présentés sont illustratifs et ne correspondent pas aux résultats d'une entreprise réelle.
 
-The project includes five interactive Power BI report pages:
+## Tableaux de bord Power BI
 
-### Executive Overview
-![Executive Overview](screenshots/executive-overview.png)
+Le projet comprend des tableaux de bord Power BI permettant d'explorer les performances commerciales, les clients et les produits.
 
-### Sales Performance
-![Sales Performance](screenshots/sales-performance.png)
+### Analyse des ventes
 
-### Customer Analytics
-![Customer Analytics](screenshots/customer-analytics.png)
+![Analyse des ventes](screenshots/sales-performance.png)
 
-### Product Analytics
-![Product Analytics](screenshots/product-analytics.png)
+### Analyse des clients
 
-### Recommendations
-![Recommendations](screenshots/recommendations.png)
+![Analyse des clients](screenshots/analyst_client.png)
 
-## Validated Business KPIs
+### Analyse des produits
 
-| KPI | Value |
+![Analyse des produits](screenshots/analyst_produits.png)
+
+## Résultats clés du projet
+
+| Indicateur | Résultat |
 |---|---:|
-| Delivered Net Revenue | €20,729,362.32 |
-| Delivered Gross Margin | €7,348,926.81 |
-| Gross Margin Rate | 35.45% |
-| Delivered Orders | 21,549 |
+| Lignes ingérées en Bronze | 30 012 |
+| Lignes transformées en Silver | 30 000 |
+| Lignes dans la table Gold `fact_sales` | 56 300 |
+| Contrôles qualité réussis | 6 / 6 |
+| Exécutions de tâches réussies | 6 / 6 |
+| Taux de réussite des exécutions suivies | 100 % |
+| Commandes livrées | 21 549 |
+| Chiffre d'affaires net livré | 20 729 362,32 € |
+| Marge brute livrée | 7 348 926,81 € |
+| Taux de marge brute | 35,45 % |
 
-Power BI measures were reconciled against Databricks Gold-layer reference values.
+Les mesures Power BI ont été rapprochées des valeurs de référence calculées dans la couche Gold de Databricks.
 
-## Architecture
+## Architecture technique
 
 ```mermaid
 flowchart TD
-    A["Synthetic E-commerce CSV Data"] --> B["Bronze Layer"]
-    B --> C["Silver Layer"]
-    C --> D["Gold Layer"]
-    C --> Q["Quarantine Tables"]
-    D --> E["Business Analytics"]
-    C --> F["Machine Learning"]
+    A["Données e-commerce CSV synthétiques"] --> B["Couche Bronze"]
+    B --> C["Couche Silver"]
+    C --> D["Couche Gold"]
+    C --> Q["Tables de quarantaine"]
+    D --> E["Analyses métier et KPI"]
+    C --> F["Expérimentations Machine Learning"]
     G["Databricks Workflows"] --> B
     G --> C
     G --> D
-    G --> H["Data Quality Checks"]
+    G --> H["Contrôles qualité"]
     I["GitHub Actions CI/CD"] --> J["Databricks Asset Bundles"]
     J --> G
 ```
 
-## Technology Stack
+## Technologies utilisées
 
-| Category | Technologies |
+| Domaine | Technologies |
 |---|---|
-| Cloud Data Platform | Databricks |
-| Data Processing | Apache Spark, PySpark |
-| Query Language | SQL |
+| Plateforme Data | Databricks |
+| Traitement des données | Apache Spark, PySpark |
+| Langage de requête | SQL |
 | Architecture | Medallion Architecture |
-| Data Quality | PySpark validation, quarantine tables |
-| Analytics | Databricks AI/BI Dashboards |
+| Qualité des données | PySpark, règles de validation, tables de quarantaine |
+| Visualisation | Power BI |
 | Machine Learning | PySpark MLlib |
-| Programming | Python |
-| Testing | Pytest |
+| Développement | Python |
+| Tests | Pytest |
 | CI/CD | GitHub Actions |
-| Deployment | Databricks Asset Bundles |
-| Version Control | Git, GitHub |
+| Déploiement | Databricks Asset Bundles |
+| Versioning | Git, GitHub |
 
-## Data Architecture
+## Architecture des données
 
-### 1. Bronze – Raw Ingestion
+### 1. Bronze – Ingestion des données brutes
 
-Six synthetic CSV datasets are ingested into the Bronze layer:
+Six jeux de données CSV synthétiques sont ingérés dans la couche Bronze :
 
 - Customers
 - Products
@@ -97,98 +101,89 @@ Six synthetic CSV datasets are ingested into the Bronze layer:
 - Inventory
 - Payments
 
-Raw records are preserved with ingestion metadata.
+Les données sources sont conservées avec des métadonnées d'ingestion afin de faciliter leur traçabilité.
 
-### 2. Silver – Data Transformation
+### 2. Silver – Nettoyage et transformation
 
-The Silver layer applies:
-- Duplicate removal.
-- Missing-value handling.
-- Business-rule validation.
-- Data type and consistency checks.
-- Invalid-record quarantine.
+La couche Silver applique plusieurs traitements :
 
-Separate quarantine tables preserve invalid products, order items and payments instead of silently discarding them.
+- Suppression des doublons.
+- Gestion des valeurs manquantes.
+- Validation des règles métier.
+- Contrôle des types et de la cohérence des données.
+- Mise en quarantaine des enregistrements invalides.
 
-### 3. Gold – Business Analytics
+Les données rejetées, notamment les produits, lignes de commande et paiements invalides, sont conservées dans des tables dédiées plutôt que supprimées silencieusement.
 
-The Gold layer contains analytical tables and KPIs, including:
+### 3. Gold – Analyses et indicateurs métier
 
-- Sales performance by order status.
-- Monthly sales evolution.
-- Sales by product category.
-- Sales by channel.
-- Customer performance.
-- Product performance.
+La couche Gold met à disposition des tables analytiques et des indicateurs destinés aux besoins métier :
 
-## Business Results
+- Performances des ventes par statut de commande.
+- Évolution mensuelle des ventes.
+- Ventes par catégorie de produits.
+- Ventes par canal.
+- Performance des clients.
+- Performance des produits.
 
-Illustrative KPIs calculated from the synthetic dataset:
+## Qualité des données et supervision
 
-| KPI | Result |
-|---|---:|
-| Delivered net revenue | €20,729,362.32 |
-| Delivered gross margin | €7,348,926.81 |
-| Gross margin rate | 35.45% |
-| Delivered orders | 21,549 |
-| Gold fact sales records | 56,300 |
+La plateforme intègre des mécanismes de contrôle et de suivi :
 
-These indicators demonstrate how raw transactional data can be transformed into business-ready information.
+- Détection des doublons.
+- Vérification des valeurs manquantes.
+- Détection des quantités et montants invalides.
+- Gestion des données en quarantaine.
+- Suivi des exécutions du pipeline.
+- Suivi des durées et des échecs de traitement.
 
-## Data Quality and Monitoring
+L'historique des exécutions des workflows Databricks permet de suivre le fonctionnement de la plateforme.
 
-The platform includes:
-- Duplicate detection.
-- Missing-value checks.
-- Invalid quantity and amount detection.
-- Quarantine management.
-- Pipeline execution monitoring.
-- Task duration and failure tracking.
+Sur l'historique validé, les six exécutions de tâches suivies ont réussi, sans échec, et les six contrôles qualité ont été validés.
 
-Databricks system tables are used to monitor workflow execution history.
+## Expérimentations Machine Learning
 
-## Machine Learning Experiments
+Un volet Machine Learning explore la prédiction du risque d'annulation et de retour des commandes.
 
-A dedicated ML component explores order cancellation and return-risk prediction.
+Les expérimentations comprennent :
 
-Experiments include:
-- Logistic Regression.
+- Régression logistique.
 - Random Forest.
-- Class weighting.
-- Random and chronological train/test splits.
-- Precision, Recall, F1-score, ROC-AUC and PR-AUC evaluation.
+- Pondération des classes.
+- Séparation aléatoire et chronologique des jeux d'entraînement et de test.
+- Évaluation avec Precision, Recall, F1-score, ROC-AUC et PR-AUC.
 
-**Important finding:** The models showed limited predictive performance, close to random ranking. This highlights the importance of data quality, predictive signal and realistic evaluation before considering production use.
+**Retour d'expérience :** les modèles ont présenté des performances prédictives limitées, proches d'un classement aléatoire. Ce constat souligne l'importance de la qualité des données, de la pertinence des variables et d'une évaluation réaliste avant toute mise en production.
 
-## Workflow Orchestration
+## Orchestration des traitements
 
-The Databricks Job orchestrates four sequential tasks:
+Un workflow Databricks orchestre quatre tâches séquentielles :
 
-1. Bronze Ingestion
-2. Silver Transformation
-3. Gold Analytics
-4. Data Quality Checks
+1. `01_Bronze_Ingestion` – ingestion des données brutes.
+2. `02_Silver_Transformation` – nettoyage et transformation.
+3. `03_Gold_Analytics` – génération des tables analytiques.
+4. `04_Data_Quality_Checks` – exécution des contrôles qualité.
 
-The workflow is scheduled daily at 07:00 (Europe/Paris).
+Le workflow est planifié quotidiennement à **07 h 00 (Europe/Paris)**.
 
-All four tasks have been successfully executed.
+Les quatre tâches ont été exécutées avec succès lors de la validation du pipeline.
 
-## CI/CD Automation
+## Automatisation CI/CD
 
-GitHub Actions automates the deployment process:
+GitHub Actions automatise les étapes de validation et de déploiement :
 
-1. Checkout repository.
-2. Set up Python.
-3. Check Python syntax.
-4. Execute automated Pytest tests.
-5. Validate the Databricks bundle.
-6. Deploy the bundle to Databricks.
+1. Récupération du dépôt GitHub.
+2. Configuration de Python.
+3. Vérification de la syntaxe Python.
+4. Exécution des tests automatisés avec Pytest.
+5. Validation du bundle Databricks.
+6. Déploiement du bundle sur Databricks.
 
-Deployment is triggered by changes pushed to the `main` branch.
+Le déploiement est déclenché par les modifications publiées sur la branche `main`, selon la configuration du workflow.
 
-GitHub Secrets are used to manage Databricks authentication credentials securely.
+Les informations d'authentification Databricks sont gérées à l'aide des GitHub Secrets.
 
-## Repository Structure
+## Structure du dépôt
 
 ```text
 enterprise-ecommerce-data-platform/
@@ -220,16 +215,16 @@ enterprise-ecommerce-data-platform/
 └── databricks.yml
 ```
 
-## How to Run
+## Installation et exécution
 
-### Prerequisites
+### Prérequis
 
-- A Databricks workspace.
+- Un workspace Databricks.
 - Databricks CLI.
-- Python 3.11 or later.
-- GitHub account.
+- Python 3.11 ou version ultérieure.
+- Un compte GitHub.
 
-### 1. Clone the repository
+### 1. Cloner le dépôt
 
 ```bash
 git clone https://github.com/lebosanoko/enterprise-ecommerce-data-platform.git
@@ -237,48 +232,50 @@ git clone https://github.com/lebosanoko/enterprise-ecommerce-data-platform.git
 cd enterprise-ecommerce-data-platform
 ```
 
-### 2. Run Python tests
+### 2. Installer les dépendances et lancer les tests
 
 ```bash
 pip install pytest
 python -m pytest tests/ -v
 ```
 
-### 3. Validate the Databricks bundle
+### 3. Valider le bundle Databricks
 
 ```bash
 databricks bundle validate --target dev
 ```
 
-### 4. Deploy to Databricks
+### 4. Déployer sur Databricks
 
-Configure your Databricks authentication credentials securely, then run:
+Après avoir configuré les informations d'authentification Databricks de manière sécurisée :
 
 ```bash
 databricks bundle deploy --target dev
 ```
 
-## Key Engineering Practices
+## Bonnes pratiques d'ingénierie mises en œuvre
 
-- Separation of raw, cleaned and analytical data.
-- Explicit data quality rules.
-- Quarantine instead of silent data loss.
-- Sequential workflow orchestration.
-- Automated Python testing.
-- Version-controlled notebooks.
-- Infrastructure and job configuration managed as code.
-- Automated CI/CD deployment.
+- Séparation des couches de données brutes, nettoyées et analytiques.
+- Définition explicite des règles de qualité.
+- Mise en quarantaine des données invalides plutôt que leur suppression silencieuse.
+- Orchestration séquentielle des traitements.
+- Tests automatisés Python.
+- Gestion des notebooks avec Git.
+- Configuration des jobs et de l'infrastructure sous forme de code.
+- Automatisation du processus CI/CD.
 
-## Future Improvements
+## Améliorations envisagées
 
-- Add automated integration tests for Spark transformations.
-- Strengthen authentication with a dedicated service principal and OAuth.
-- Improve ML predictive performance using more representative data.
-- Add further monitoring and alerting capabilities.
-- Extend deployment to separate development and production environments.
+- Ajouter des tests d'intégration automatisés pour les transformations Spark.
+- Renforcer l'authentification avec un compte de service dédié et OAuth.
+- Améliorer les performances prédictives du modèle avec des données plus représentatives.
+- Développer les mécanismes de supervision et d'alertes.
+- Étendre le déploiement à des environnements de développement et de production distincts.
 
-## Author
+## Auteur
 
-**Data Engineering Portfolio Project**
+**Projet de portfolio Data Engineering**
 
-Technologies: Databricks | PySpark | Python | SQL | GitHub Actions | CI/CD
+Technologies : Databricks · PySpark · Python · SQL · Power BI · GitHub Actions · CI/CD
+
+GitHub : https://github.com/lebosanoko
