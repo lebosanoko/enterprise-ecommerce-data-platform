@@ -18,17 +18,31 @@ from pyspark.sql.window import Window
 # 1. Lire les commandes Bronze
 orders = spark.table("ecommerce_platform.bronze.orders_raw")
 
-# 2. Définir la règle de déduplication
-window = Window.partitionBy("order_id").orderBy(
-    F.col("_ingested_at").desc()
+# 2. Construire une empreinte stable de chaque ligne.
+# Elle sert de second critère lorsque plusieurs lignes ont
+# exactement la même date d'ingestion.
+orders = orders.withColumn(
+    "_dedup_fingerprint",
+    F.sha2(
+        F.to_json(
+            F.struct(*[F.col(c) for c in sorted(orders.columns)])
+        ),
+        256
+    )
 )
 
-# 3. Conserver une seule ligne par commande
+# 3. Dédupliquer : ingestion la plus récente, puis empreinte stable.
+window = Window.partitionBy("order_id").orderBy(
+    F.col("_ingested_at").desc_nulls_last(),
+    F.col("_dedup_fingerprint").desc()
+)
+
+# 4. Conserver une seule ligne par commande
 orders_silver = (
     orders
     .withColumn("_row_number", F.row_number().over(window))
     .filter(F.col("_row_number") == 1)
-    .drop("_row_number")
+    .drop("_row_number", "_dedup_fingerprint")
 )
 
 # 4. Ajouter les informations de transformation
@@ -71,16 +85,29 @@ customers = spark.table(
     "ecommerce_platform.bronze.customers_raw"
 )
 
-# 2. Dédupliquer par customer_id
+# 2. Construire une empreinte stable de chaque ligne.
+# Elle départage les lignes ayant la même date d'ingestion.
+customers = customers.withColumn(
+    "_dedup_fingerprint",
+    F.sha2(
+        F.to_json(
+            F.struct(*[F.col(c) for c in sorted(customers.columns)])
+        ),
+        256
+    )
+)
+
+# 3. Dédupliquer : ingestion la plus récente, puis empreinte stable.
 window = Window.partitionBy("customer_id").orderBy(
-    F.col("_ingested_at").desc()
+    F.col("_ingested_at").desc_nulls_last(),
+    F.col("_dedup_fingerprint").desc()
 )
 
 customers_silver = (
     customers
     .withColumn("_row_number", F.row_number().over(window))
     .filter(F.col("_row_number") == 1)
-    .drop("_row_number")
+    .drop("_row_number", "_dedup_fingerprint")
 )
 
 # 3. Nettoyer les champs texte
