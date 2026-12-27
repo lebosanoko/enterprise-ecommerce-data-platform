@@ -53,9 +53,36 @@ def deduplicate_latest(df, keys):
 def write_quarantine(df, table_name, source_table):
     """
     Ajoute les rejets à l'historique Delta.
-    Chaque ligne conserve le motif, l'heure, la source et l'exécution.
-    Le mergeSchema ajoute les colonnes d'audit aux tables existantes.
+    Ajoute explicitement les colonnes d'audit manquantes aux tables existantes
+    avant l'append, puis conserve chaque exécution dans l'historique.
     """
+    full_table_name = f"{silver}.{table_name}"
+
+    audit_columns = {
+        "rejection_reason": "STRING",
+        "rejected_at": "TIMESTAMP",
+        "execution_id": "STRING",
+        "rejected_from": "STRING",
+    }
+
+    # Delta mergeSchema ne suffit pas à garantir l'évolution du schéma
+    # dans tous les chemins d'exécution : on sécurise d'abord la table cible.
+    if spark.catalog.tableExists(full_table_name):
+        existing_columns = {
+            column.lower() for column in spark.table(full_table_name).columns
+        }
+
+        for column_name, data_type in audit_columns.items():
+            if column_name not in existing_columns:
+                spark.sql(
+                    f"ALTER TABLE {full_table_name} "
+                    f"ADD COLUMNS ({column_name} {data_type})"
+                )
+                print(
+                    f"Colonne ajoutée à {full_table_name} : "
+                    f"{column_name} {data_type}"
+                )
+
     audited_df = (
         df
         .withColumn("rejected_at", F.current_timestamp())
@@ -63,15 +90,20 @@ def write_quarantine(df, table_name, source_table):
         .withColumn("rejected_from", F.lit(source_table))
     )
 
+    rejected_count = audited_df.count()
+
     (
         audited_df.write
         .format("delta")
         .mode("append")
         .option("mergeSchema", "true")
-        .saveAsTable(f"{silver}.{table_name}")
+        .saveAsTable(full_table_name)
     )
 
-    print(f"{table_name} : {audited_df.count()} rejet(s) ajouté(s) à l'historique.")
+    print(
+        f"{table_name} : {rejected_count} rejet(s) ajouté(s) "
+        f"à l'historique (execution_id={execution_id})."
+    )
 
 
 # COMMAND ----------
